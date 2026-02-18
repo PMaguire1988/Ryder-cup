@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Leaderboard — Ulster vs Munster{% endblock %}
+{% block content %}
+
+<div class="team-score-hero">
+    <div class="team-score ulster-side">
+        <div class="team-name">Ulster</div>
+        <div class="team-points">{{ ulster_pts }}</div>
+    </div>
+    <div class="score-divider">-</div>
+    <div class="team-score munster-side">
+        <div class="team-points">{{ munster_pts }}</div>
+        <div class="team-name">Munster</div>
+    </div>
+</div>
+
+{% if winner %}
+<div class="winner-banner {{ winner|lower }}-bg">
+    {{ winner }} wins!
+</div>
+{% else %}
+<div class="target-info">First to 5 points wins (9 matches total)</div>
+{% endif %}
+
+{% for rd in rounds %}
+<section class="card">
+    <h2>Round {{ rd.round_number }}{% if rd.course %} — {{ rd.course.name }}{% endif %}</h2>
+    {% if rd.matches %}
+        {% for ms in rd.matches %}
+        <div class="result-row-lb">
+            <span class="ulster-text">{{ ms.match.ulster_name }}</span>
+            <span class="result-badge
+                {% if ms.result == 'ulster' %}ulster-result
+                {% elif ms.result == 'munster' %}munster-result
+                {% elif ms.result == 'halved' %}halved-result
+                {% else %}pending-result
+                {% endif %}">
+                {{ ms.status_text }}
+            </span>
+            <span class="munster-text">{{ ms.match.munster_name }}</span>
+        </div>
+        {% endfor %}
+    {% else %}
+        <p class="muted">No matches yet</p>
+    {% endif %}
+</section>
+{% endfor %}
+
+<div class="points-breakdown">
+    <h3>Points Needed</h3>
+    <div class="points-bar">
+        <div class="points-fill ulster-bg" style="width: {{ (ulster_pts|float / 9 * 100)|int }}%"></div>
+        <div class="points-fill munster-bg" style="width: {{ (munster_pts|float / 9 * 100)|int }}%; margin-left: auto;"></div>
+    </div>
+    <div class="points-labels">
+        <span class="ulster-text">{{ ulster_pts }}</span>
+        <span class="target-label">5 to win</span>
+        <span class="munster-text">{{ munster_pts }}</span>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Auto-refresh every 30 seconds
+setInterval(() => location.reload(), 30000);
+</script>
+{% endblock %}

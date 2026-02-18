@@ -1,0 +1,273 @@
+{% extends "base.html" %}
+{% block title %}Setup — Golf Match Play{% endblock %}
+{% block content %}
+<h1>Setup</h1>
+
+<!-- Players Section -->
+<section class="card">
+    <h2>Players</h2>
+    <div class="teams-grid">
+        <div class="team-col">
+            <h3 class="team-header ulster-bg">Ulster</h3>
+            <div id="ulster-players">
+                {% for p in ulster %}
+                <div class="player-row" data-id="{{ p.id }}">
+                    <span class="player-info">{{ p.name }} ({{ p.handicap }})</span>
+                    <button class="btn-sm btn-danger" onclick="deletePlayer({{ p.id }})">x</button>
+                </div>
+                {% endfor %}
+            </div>
+            <div class="add-player-form">
+                <input type="text" id="ulster-name" placeholder="Name" class="input-sm">
+                <input type="number" id="ulster-hcp" placeholder="Hcp" class="input-xs" min="0" max="54">
+                <button class="btn-sm btn-primary" onclick="addPlayer('ulster')">Add</button>
+            </div>
+        </div>
+        <div class="team-col">
+            <h3 class="team-header munster-bg">Munster</h3>
+            <div id="munster-players">
+                {% for p in munster %}
+                <div class="player-row" data-id="{{ p.id }}">
+                    <span class="player-info">{{ p.name }} ({{ p.handicap }})</span>
+                    <button class="btn-sm btn-danger" onclick="deletePlayer({{ p.id }})">x</button>
+                </div>
+                {% endfor %}
+            </div>
+            <div class="add-player-form">
+                <input type="text" id="munster-name" placeholder="Name" class="input-sm">
+                <input type="number" id="munster-hcp" placeholder="Hcp" class="input-xs" min="0" max="54">
+                <button class="btn-sm btn-primary" onclick="addPlayer('munster')">Add</button>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Courses Section -->
+<section class="card">
+    <h2>Courses</h2>
+    <div id="existing-courses">
+        {% for c in courses %}
+        <div class="course-item">
+            <strong>{{ c.course.name }}</strong>
+            <button class="btn-sm btn-danger" onclick="deleteCourse({{ c.course.id }})">x</button>
+            <table class="holes-table-mini">
+                <tr>
+                    <th>Hole</th>
+                    {% for h in c.holes[:9] %}<td>{{ h.hole_number }}</td>{% endfor %}
+                </tr>
+                <tr>
+                    <th>Par</th>
+                    {% for h in c.holes[:9] %}<td>{{ h.par }}</td>{% endfor %}
+                </tr>
+                <tr>
+                    <th>SI</th>
+                    {% for h in c.holes[:9] %}<td>{{ h.stroke_index }}</td>{% endfor %}
+                </tr>
+                <tr><td colspan="10" class="divider"></td></tr>
+                <tr>
+                    <th>Hole</th>
+                    {% for h in c.holes[9:] %}<td>{{ h.hole_number }}</td>{% endfor %}
+                </tr>
+                <tr>
+                    <th>Par</th>
+                    {% for h in c.holes[9:] %}<td>{{ h.par }}</td>{% endfor %}
+                </tr>
+                <tr>
+                    <th>SI</th>
+                    {% for h in c.holes[9:] %}<td>{{ h.stroke_index }}</td>{% endfor %}
+                </tr>
+            </table>
+        </div>
+        {% endfor %}
+    </div>
+
+    <details class="add-course-details">
+        <summary class="btn btn-primary">+ Add Course</summary>
+        <div class="add-course-form">
+            <input type="text" id="course-name" placeholder="Course name" class="input-full">
+            <p class="help-text">Enter par and stroke index for each hole:</p>
+            <table class="holes-input-table">
+                <tr>
+                    <th>Hole</th>
+                    {% for i in range(1, 10) %}<td>{{ i }}</td>{% endfor %}
+                </tr>
+                <tr>
+                    <th>Par</th>
+                    {% for i in range(1, 10) %}
+                    <td><input type="number" id="par-{{ i }}" class="input-hole" min="3" max="5" value="4"></td>
+                    {% endfor %}
+                </tr>
+                <tr>
+                    <th>SI</th>
+                    {% for i in range(1, 10) %}
+                    <td><input type="number" id="si-{{ i }}" class="input-hole" min="1" max="18"></td>
+                    {% endfor %}
+                </tr>
+                <tr><td colspan="10" class="divider"></td></tr>
+                <tr>
+                    <th>Hole</th>
+                    {% for i in range(10, 19) %}<td>{{ i }}</td>{% endfor %}
+                </tr>
+                <tr>
+                    <th>Par</th>
+                    {% for i in range(10, 19) %}
+                    <td><input type="number" id="par-{{ i }}" class="input-hole" min="3" max="5" value="4"></td>
+                    {% endfor %}
+                </tr>
+                <tr>
+                    <th>SI</th>
+                    {% for i in range(10, 19) %}
+                    <td><input type="number" id="si-{{ i }}" class="input-hole" min="1" max="18"></td>
+                    {% endfor %}
+                </tr>
+            </table>
+            <button class="btn btn-primary" onclick="addCourse()" style="margin-top:0.5rem;">Save Course</button>
+        </div>
+    </details>
+</section>
+
+<!-- Rounds / Matchups Section -->
+<section class="card">
+    <h2>Matchups</h2>
+    {% for rd in rounds %}
+    <div class="round-setup">
+        <h3>Round {{ rd.round.round_number }}</h3>
+
+        <label>Course:</label>
+        <select id="round-{{ rd.round.round_number }}-course" class="input-full" onchange="setRoundCourse({{ rd.round.round_number }})">
+            <option value="">-- Select course --</option>
+            {% for c in courses %}
+            <option value="{{ c.course.id }}" {% if rd.round.course_id == c.course.id %}selected{% endif %}>
+                {{ c.course.name }}
+            </option>
+            {% endfor %}
+        </select>
+
+        <div id="matchups-{{ rd.round.round_number }}">
+            {% if rd.matches %}
+                {% for m in rd.matches %}
+                <div class="matchup-display">
+                    {{ m.ulster_name }} vs {{ m.munster_name }}
+                </div>
+                {% endfor %}
+            {% endif %}
+        </div>
+
+        <details class="matchup-details">
+            <summary class="btn-sm btn-secondary">Set Matchups</summary>
+            <div class="matchup-form">
+                {% for i in range(1, 4) %}
+                <div class="matchup-row">
+                    <span>Match {{ i }}:</span>
+                    <select id="round-{{ rd.round.round_number }}-ulster-{{ i }}" class="input-sm">
+                        <option value="">Ulster player</option>
+                        {% for p in ulster %}
+                        <option value="{{ p.id }}">{{ p.name }}</option>
+                        {% endfor %}
+                    </select>
+                    <span>vs</span>
+                    <select id="round-{{ rd.round.round_number }}-munster-{{ i }}" class="input-sm">
+                        <option value="">Munster player</option>
+                        {% for p in munster %}
+                        <option value="{{ p.id }}">{{ p.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% endfor %}
+                <button class="btn-sm btn-primary" onclick="setMatchups({{ rd.round.round_number }})">Save Matchups</button>
+            </div>
+        </details>
+    </div>
+    {% endfor %}
+</section>
+
+<!-- Reset -->
+<section class="card">
+    <h2>Danger Zone</h2>
+    <button class="btn btn-danger" onclick="if(confirm('Delete ALL data?')) resetAll()">Reset Everything</button>
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+function addPlayer(team) {
+    const name = document.getElementById(team + '-name').value.trim();
+    const hcp = parseInt(document.getElementById(team + '-hcp').value) || 0;
+    if (!name) return;
+    fetch('/api/players', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({name, handicap: hcp, team})
+    }).then(r => r.json()).then(() => location.reload());
+}
+
+function deletePlayer(id) {
+    if (!confirm('Delete player?')) return;
+    fetch('/api/players/' + id, {method: 'DELETE'})
+        .then(() => location.reload());
+}
+
+function addCourse() {
+    const name = document.getElementById('course-name').value.trim();
+    if (!name) { alert('Enter course name'); return; }
+    const holes = [];
+    for (let i = 1; i <= 18; i++) {
+        const par = parseInt(document.getElementById('par-' + i).value);
+        const si = parseInt(document.getElementById('si-' + i).value);
+        if (!par || !si) { alert('Fill in all holes (hole ' + i + ')'); return; }
+        holes.push({hole_number: i, par, stroke_index: si});
+    }
+    // Validate unique SIs
+    const sis = holes.map(h => h.stroke_index).sort((a,b) => a-b);
+    for (let i = 0; i < 18; i++) {
+        if (sis[i] !== i + 1) { alert('Stroke indices must be 1-18 unique'); return; }
+    }
+    fetch('/api/courses', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({name, holes})
+    }).then(r => r.json()).then(d => {
+        if (d.ok) location.reload();
+        else alert(d.error || 'Error');
+    });
+}
+
+function deleteCourse(id) {
+    if (!confirm('Delete course?')) return;
+    fetch('/api/courses/' + id, {method: 'DELETE'})
+        .then(() => location.reload());
+}
+
+function setRoundCourse(roundNum) {
+    const courseId = document.getElementById('round-' + roundNum + '-course').value;
+    fetch('/api/rounds/' + roundNum + '/course', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({course_id: courseId ? parseInt(courseId) : null})
+    });
+}
+
+function setMatchups(roundNum) {
+    const matchups = [];
+    for (let i = 1; i <= 3; i++) {
+        const uid = document.getElementById('round-' + roundNum + '-ulster-' + i).value;
+        const mid = document.getElementById('round-' + roundNum + '-munster-' + i).value;
+        if (uid && mid) {
+            matchups.push({ulster_id: parseInt(uid), munster_id: parseInt(mid)});
+        }
+    }
+    if (matchups.length === 0) { alert('Set at least one matchup'); return; }
+    fetch('/api/rounds/' + roundNum + '/matches', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({matchups})
+    }).then(r => r.json()).then(() => location.reload());
+}
+
+function resetAll() {
+    fetch('/api/reset', {method: 'POST'})
+        .then(() => location.reload());
+}
+</script>
+{% endblock %}

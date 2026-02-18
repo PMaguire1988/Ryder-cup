@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>{% block title %}Golf Match Play{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <nav class="nav">
+        <a href="/" class="nav-link {% if request.endpoint == 'scoreboard' %}active{% endif %}">Scoreboard</a>
+        <a href="/leaderboard" class="nav-link {% if request.endpoint == 'leaderboard' %}active{% endif %}">Leaderboard</a>
+        <a href="/setup" class="nav-link {% if request.endpoint == 'setup' %}active{% endif %}">Setup</a>
+    </nav>
+    <main class="container">
+        {% block content %}{% endblock %}
+    </main>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

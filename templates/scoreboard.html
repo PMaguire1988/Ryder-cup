@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Scoreboard — Ulster vs Munster{% endblock %}
+{% block content %}
+
+<div class="team-score-hero">
+    <div class="team-score ulster-side">
+        <div class="team-name">Ulster</div>
+        <div class="team-points">{{ ulster_pts }}</div>
+    </div>
+    <div class="score-divider">-</div>
+    <div class="team-score munster-side">
+        <div class="team-points">{{ munster_pts }}</div>
+        <div class="team-name">Munster</div>
+    </div>
+</div>
+
+<div class="round-tabs">
+    {% for rd in rounds %}
+    <button class="round-tab {% if loop.first %}active{% endif %}" onclick="showRound({{ rd.round_number }})">
+        Round {{ rd.round_number }}
+    </button>
+    {% endfor %}
+</div>
+
+{% for rd in rounds %}
+<div class="round-panel" id="round-{{ rd.round_number }}" {% if not loop.first %}style="display:none"{% endif %}>
+    {% if rd.course %}
+    <div class="round-course">{{ rd.course.name }}</div>
+    {% else %}
+    <div class="round-course muted">No course set</div>
+    {% endif %}
+
+    {% if rd.matches %}
+        {% for ms in rd.matches %}
+        <a href="/match/{{ ms.match.id }}" class="match-card">
+            <div class="match-card-players">
+                <span class="ulster-text">{{ ms.match.ulster_name }}</span>
+                <span class="match-vs">vs</span>
+                <span class="munster-text">{{ ms.match.munster_name }}</span>
+            </div>
+            <div class="match-card-status
+                {% if ms.result == 'ulster' %}ulster-result
+                {% elif ms.result == 'munster' %}munster-result
+                {% elif ms.result == 'halved' %}halved-result
+                {% endif %}">
+                {{ ms.status_text }}
+            </div>
+        </a>
+        {% endfor %}
+    {% else %}
+        <p class="muted">No matches set up yet. <a href="/setup">Go to Setup</a></p>
+    {% endif %}
+</div>
+{% endfor %}
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+function showRound(num) {
+    document.querySelectorAll('.round-panel').forEach(p => p.style.display = 'none');
+    document.querySelectorAll('.round-tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('round-' + num).style.display = 'block';
+    event.target.classList.add('active');
+}
+
+// Auto-refresh every 30 seconds
+setInterval(() => location.reload(), 30000);
+</script>
+{% endblock %}

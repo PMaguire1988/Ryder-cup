@@ -1,0 +1,281 @@
+{% extends "base.html" %}
+{% block title %}Match — {{ match.ulster_name }} vs {{ match.munster_name }}{% endblock %}
+{% block content %}
+
+<div class="match-header">
+    <div class="match-round">Round {{ match.round_number }}</div>
+    <div class="match-players">
+        <span class="ulster-text">{{ match.ulster_name }}</span>
+        <span class="vs">vs</span>
+        <span class="munster-text">{{ match.munster_name }}</span>
+    </div>
+    <div class="match-hcp">
+        Hcp: {{ match.ulster_hcp }} vs {{ match.munster_hcp }}
+        {% set diff = (match.ulster_hcp - match.munster_hcp)|abs %}
+        {% if diff > 0 %}
+            ({{ diff }} strokes to
+            {% if match.ulster_hcp > match.munster_hcp %}{{ match.ulster_name }}{% else %}{{ match.munster_name }}{% endif %})
+        {% endif %}
+    </div>
+    <div id="match-status" class="match-status">
+        {{ status.status_text if status else 'Not started' }}
+    </div>
+</div>
+
+<!-- Front 9 -->
+<div class="scoring-table-wrap">
+    <table class="scoring-table">
+        <thead>
+            <tr>
+                <th class="hole-col">Hole</th>
+                {% for h in holes[:9] %}
+                <th>{{ h.number }}</th>
+                {% endfor %}
+                <th class="total-col">Out</th>
+            </tr>
+            <tr class="par-row">
+                <th>Par</th>
+                {% for h in holes[:9] %}
+                <td>{{ h.par }}</td>
+                {% endfor %}
+                <td>{{ holes[:9]|map(attribute='par')|sum }}</td>
+            </tr>
+            <tr class="si-row">
+                <th>SI</th>
+                {% for h in holes[:9] %}
+                <td>{{ h.si }}</td>
+                {% endfor %}
+                <td></td>
+            </tr>
+        </thead>
+        <tbody>
+            <tr class="ulster-row">
+                <th>
+                    <span class="player-label ulster-text">{{ match.ulster_name.split()[0] }}</span>
+                </th>
+                {% for h in holes[:9] %}
+                <td class="score-cell {% if h.ulster_stroke %}stroke-hole{% endif %}">
+                    {% if h.ulster_stroke %}<span class="stroke-dot"></span>{% endif %}
+                    <input type="number" class="score-input"
+                           data-match="{{ match.id }}"
+                           data-hole="{{ h.id }}"
+                           data-player="{{ match.player_ulster_id }}"
+                           value="{{ h.ulster_score if h.ulster_score is not none else '' }}"
+                           min="1" max="15" inputmode="numeric">
+                </td>
+                {% endfor %}
+                <td class="total-cell" id="ulster-out">-</td>
+            </tr>
+            <tr class="munster-row">
+                <th>
+                    <span class="player-label munster-text">{{ match.munster_name.split()[0] }}</span>
+                </th>
+                {% for h in holes[:9] %}
+                <td class="score-cell {% if h.munster_stroke %}stroke-hole{% endif %}">
+                    {% if h.munster_stroke %}<span class="stroke-dot"></span>{% endif %}
+                    <input type="number" class="score-input"
+                           data-match="{{ match.id }}"
+                           data-hole="{{ h.id }}"
+                           data-player="{{ match.player_munster_id }}"
+                           value="{{ h.munster_score if h.munster_score is not none else '' }}"
+                           min="1" max="15" inputmode="numeric">
+                </td>
+                {% endfor %}
+                <td class="total-cell" id="munster-out">-</td>
+            </tr>
+            <tr class="result-row">
+                <th>Result</th>
+                {% for h in holes[:9] %}
+                <td class="hole-result" id="result-{{ h.id }}"></td>
+                {% endfor %}
+                <td></td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+<!-- Back 9 -->
+<div class="scoring-table-wrap">
+    <table class="scoring-table">
+        <thead>
+            <tr>
+                <th class="hole-col">Hole</th>
+                {% for h in holes[9:] %}
+                <th>{{ h.number }}</th>
+                {% endfor %}
+                <th class="total-col">In</th>
+                <th class="total-col">Tot</th>
+            </tr>
+            <tr class="par-row">
+                <th>Par</th>
+                {% for h in holes[9:] %}
+                <td>{{ h.par }}</td>
+                {% endfor %}
+                <td>{{ holes[9:]|map(attribute='par')|sum }}</td>
+                <td>{{ holes|map(attribute='par')|sum }}</td>
+            </tr>
+            <tr class="si-row">
+                <th>SI</th>
+                {% for h in holes[9:] %}
+                <td>{{ h.si }}</td>
+                {% endfor %}
+                <td></td>
+                <td></td>
+            </tr>
+        </thead>
+        <tbody>
+            <tr class="ulster-row">
+                <th>
+                    <span class="player-label ulster-text">{{ match.ulster_name.split()[0] }}</span>
+                </th>
+                {% for h in holes[9:] %}
+                <td class="score-cell {% if h.ulster_stroke %}stroke-hole{% endif %}">
+                    {% if h.ulster_stroke %}<span class="stroke-dot"></span>{% endif %}
+                    <input type="number" class="score-input"
+                           data-match="{{ match.id }}"
+                           data-hole="{{ h.id }}"
+                           data-player="{{ match.player_ulster_id }}"
+                           value="{{ h.ulster_score if h.ulster_score is not none else '' }}"
+                           min="1" max="15" inputmode="numeric">
+                </td>
+                {% endfor %}
+                <td class="total-cell" id="ulster-in">-</td>
+                <td class="total-cell" id="ulster-total">-</td>
+            </tr>
+            <tr class="munster-row">
+                <th>
+                    <span class="player-label munster-text">{{ match.munster_name.split()[0] }}</span>
+                </th>
+                {% for h in holes[9:] %}
+                <td class="score-cell {% if h.munster_stroke %}stroke-hole{% endif %}">
+                    {% if h.munster_stroke %}<span class="stroke-dot"></span>{% endif %}
+                    <input type="number" class="score-input"
+                           data-match="{{ match.id }}"
+                           data-hole="{{ h.id }}"
+                           data-player="{{ match.player_munster_id }}"
+                           value="{{ h.munster_score if h.munster_score is not none else '' }}"
+                           min="1" max="15" inputmode="numeric">
+                </td>
+                {% endfor %}
+                <td class="total-cell" id="munster-in">-</td>
+                <td class="total-cell" id="munster-total">-</td>
+            </tr>
+            <tr class="result-row">
+                <th>Result</th>
+                {% for h in holes[9:] %}
+                <td class="hole-result" id="result-{{ h.id }}"></td>
+                {% endfor %}
+                <td></td>
+                <td></td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+<div class="match-actions">
+    <a href="/" class="btn btn-secondary">Back to Scoreboard</a>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+const HOLES = {{ holes|tojson }};
+const MATCH_ID = {{ match.id }};
+const ULSTER_ID = {{ match.player_ulster_id }};
+const MUNSTER_ID = {{ match.player_munster_id }};
+
+// Auto-save on input
+document.querySelectorAll('.score-input').forEach(input => {
+    input.addEventListener('change', function() {
+        const val = this.value;
+        fetch('/api/score', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                match_id: parseInt(this.dataset.match),
+                hole_id: parseInt(this.dataset.hole),
+                player_id: parseInt(this.dataset.player),
+                gross_score: val ? parseInt(val) : null
+            })
+        })
+        .then(r => r.json())
+        .then(data => {
+            document.getElementById('match-status').textContent = data.status || '';
+            updateResultIndicators();
+            updateTotals();
+        });
+    });
+
+    // Select all text on focus for easy mobile editing
+    input.addEventListener('focus', function() {
+        this.select();
+    });
+});
+
+function updateResultIndicators() {
+    let runningScore = 0; // positive = ulster up
+    for (const hole of HOLES) {
+        const uInput = document.querySelector(`.score-input[data-hole="${hole.id}"][data-player="${ULSTER_ID}"]`);
+        const mInput = document.querySelector(`.score-input[data-hole="${hole.id}"][data-player="${MUNSTER_ID}"]`);
+        const resultCell = document.getElementById('result-' + hole.id);
+
+        const uVal = uInput ? parseInt(uInput.value) : NaN;
+        const mVal = mInput ? parseInt(mInput.value) : NaN;
+
+        if (isNaN(uVal) || isNaN(mVal)) {
+            if (resultCell) resultCell.textContent = '';
+            continue;
+        }
+
+        const uNet = uVal - (hole.ulster_stroke ? 1 : 0);
+        const mNet = mVal - (hole.munster_stroke ? 1 : 0);
+
+        if (uNet < mNet) {
+            runningScore++;
+            resultCell.textContent = 'U';
+            resultCell.className = 'hole-result ulster-win';
+        } else if (mNet < uNet) {
+            runningScore--;
+            resultCell.textContent = 'M';
+            resultCell.className = 'hole-result munster-win';
+        } else {
+            resultCell.textContent = '-';
+            resultCell.className = 'hole-result halved';
+        }
+    }
+}
+
+function updateTotals() {
+    let uOut = 0, uIn = 0, mOut = 0, mIn = 0;
+    let uOutCount = 0, uInCount = 0, mOutCount = 0, mInCount = 0;
+
+    for (const hole of HOLES) {
+        const uInput = document.querySelector(`.score-input[data-hole="${hole.id}"][data-player="${ULSTER_ID}"]`);
+        const mInput = document.querySelector(`.score-input[data-hole="${hole.id}"][data-player="${MUNSTER_ID}"]`);
+        const uVal = uInput ? parseInt(uInput.value) : NaN;
+        const mVal = mInput ? parseInt(mInput.value) : NaN;
+
+        if (!isNaN(uVal)) {
+            if (hole.number <= 9) { uOut += uVal; uOutCount++; }
+            else { uIn += uVal; uInCount++; }
+        }
+        if (!isNaN(mVal)) {
+            if (hole.number <= 9) { mOut += mVal; mOutCount++; }
+            else { mIn += mVal; mInCount++; }
+        }
+    }
+
+    document.getElementById('ulster-out').textContent = uOutCount > 0 ? uOut : '-';
+    document.getElementById('ulster-in').textContent = uInCount > 0 ? uIn : '-';
+    document.getElementById('ulster-total').textContent = (uOutCount + uInCount) > 0 ? (uOut + uIn) : '-';
+    document.getElementById('munster-out').textContent = mOutCount > 0 ? mOut : '-';
+    document.getElementById('munster-in').textContent = mInCount > 0 ? mIn : '-';
+    document.getElementById('munster-total').textContent = (mOutCount + mInCount) > 0 ? (mOut + mIn) : '-';
+}
+
+// Initialize on page load
+updateResultIndicators();
+updateTotals();
+</script>
+{% endblock %}
